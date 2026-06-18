@@ -1,6 +1,15 @@
 import type { Metadata } from 'next'
 
 /**
+ * SYNC NOTE: The metadata fields in this file must stay in sync with:
+ *   - html/index.html (HTML equivalent)
+ *   - vite/index.html (Vite HTML base)
+ *   - vite/SEO.tsx (Vite React component)
+ *   - vite/SEO.vue (Vite Vue component)
+ *   - skills/seo-meta-tags/references/tokens.json (canonical field registry)
+ *   - skills/seo-meta-tags/references/canonical-model.md (cross-framework mapping)
+ * When adding or removing metadata fields, update all relevant locations.
+ *
  * Next.js Metadata Configuration
  * 
  * This is a complete metadata setup for Next.js App Router (Next.js 13+).

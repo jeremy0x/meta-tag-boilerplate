@@ -48,6 +48,7 @@ Setup for Vite projects (React, Vue, and other frameworks).
 3. Follow the README in that folder for detailed instructions
 4. Copy the boilerplate into your project
 5. Replace placeholders with your actual values
+6. Run the validation script to verify: `./scripts/validate.sh`
 
 ## Agent Skill
 
@@ -63,11 +64,15 @@ npx skills add jeremy0x/meta-tag-boilerplate --skill seo-meta-tags
 
 ```text
 skills/seo-meta-tags/
-├── SKILL.md              # Core workflow, quality gate, metadata families
-└── references/
-    ├── html.md           # HTML <head> tag reference & ordering
-    ├── nextjs.md         # Next.js Metadata API & generateMetadata patterns
-    └── vite.md           # React (react-helmet-async) & Vue (@unhead/vue) components
+├── SKILL.md              # Core workflow, quality gate, metadata families, security rules
+├── references/
+│   ├── canonical-model.md  # Abstract concept-to-implementation mapping across frameworks
+│   ├── html.md           # HTML <head> tag reference & ordering
+│   ├── nextjs.md         # Next.js Metadata API & generateMetadata patterns
+│   ├── vite.md           # React (react-helmet-async) & Vue (@unhead/vue) components
+│   └── tokens.json       # Canonical registry of all {{PLACEHOLDER}} tokens
+└── scripts/
+    └── validate.sh       # Automated quality gate (CI-ready)
 ```
 
 ## What's Included
@@ -89,6 +94,24 @@ skills/seo-meta-tags/
 - `SEO.tsx` - React component for dynamic meta tags
 - `SEO.vue` - Vue 3 component for dynamic meta tags
 - `README.md` - Setup guide for both React and Vue
+
+## Quality Gate
+
+Run the validation script after replacing placeholders to catch common issues before deployment:
+
+```bash
+# Default mode — checks for leftover placeholders, alt text, URL formats, etc.
+./scripts/validate.sh
+
+# Template integrity mode — verifies all {{TOKEN}}s match the canonical registry
+./scripts/validate.sh --check-templates
+```
+
+The 12-point quality gate covers: placeholder cleanup, absolute URLs, image alt text, duplicate tags, title/description length, JSON-LD validity, OG/Twitter parity, canonical URLs, theme color variants, hreflang, and robots directives.
+
+## Placeholder Tokens
+
+All template files use `{{PLACEHOLDER_NAME}}` tokens. The canonical registry at `skills/seo-meta-tags/references/tokens.json` is the single source of truth — every token's name, constraints, required status, and file membership is tracked there. Add new tokens to the registry first, then propagate to framework files.
 
 ## Key Meta Tags Included
 
@@ -173,10 +196,22 @@ Use these tools to generate favicons:
 - [favicon.io](https://favicon.io/)
 - [RealFaviconGenerator](https://realfavicongenerator.net/)
 
+## Security
+
+When implementing metadata with user-supplied or database-sourced values, follow these rules from the agent skill:
+
+| Context | Risk | Mitigation |
+| --- | --- | --- |
+| HTML meta tag content | XSS via attribute injection | Escape `"`, `<`, `>`, `&` in all attribute values |
+| JSON-LD string fields | Script injection | Use `JSON.stringify()` for all values |
+| Dynamic HTML content | XSS via raw HTML | Never use `dangerouslySetInnerHTML` or `v-html` without DOMPurify |
+| URL fields | Open redirect, SSRF | Validate URLs start with `https://` |
+
 ## Testing Your Metadata
 
 Validate your implementation with these tools:
 
+- **Local** — `./scripts/validate.sh` after placeholder substitution
 - Facebook Sharing Debugger: <https://developers.facebook.com/tools/debug/>
 - Twitter Card Validator: <https://cards-dev.twitter.com/validator>
 - LinkedIn Post Inspector: <https://www.linkedin.com/post-inspector/>

@@ -1,0 +1,41 @@
+name: Validate Templates
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  template-integrity:
+    name: Template integrity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run token registry check
+        run: ./scripts/validate.sh --check-templates
+
+  reference-files:
+    name: Reference files
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify all reference files exist
+        run: |
+          for f in \
+            skills/seo-meta-tags/references/tokens.json \
+            skills/seo-meta-tags/references/html.md \
+            skills/seo-meta-tags/references/nextjs.md \
+            skills/seo-meta-tags/references/vite.md \
+            skills/seo-meta-tags/references/canonical-model.md; do
+            test -f "$f" || { echo "Missing: $f"; exit 1; }
+          done
+          echo "All reference files present"
+
+  shell-syntax:
+    name: Shell syntax
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check validate.sh syntax
+        run: bash -n scripts/validate.sh

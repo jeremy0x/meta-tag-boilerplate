@@ -19,7 +19,7 @@ Tag ordering follows the same convention as the HTML reference: essential → th
 ### Build-Time Injection with `vite-plugin-html`
 
 ```bash
-npm install vite-plugin-html -D
+npm install vite-plugin-html@latest -D  # verify version at https://www.npmjs.com/package/vite-plugin-html
 ```
 
 ```typescript
@@ -72,7 +72,7 @@ Access via `import.meta.env.VITE_SITE_NAME` in components.
 ### React Dependencies
 
 ```bash
-npm install react-helmet-async
+npm install react-helmet-async@latest  # verify version at https://www.npmjs.com/package/react-helmet-async
 ```
 
 ### Provider Setup (required once)
@@ -96,7 +96,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
 ### React Props API
 
 ```typescript
-interface SEOProps {
+type SEOProps = {
   title?: string          // default: 'Default Site Title'
   description?: string    // default: 'Default site description'
   keywords?: string[]     // default: []
@@ -106,10 +106,20 @@ interface SEOProps {
   imageAlt?: string       // default: 'Site image'
   siteName?: string       // default: 'Site Name'
   twitterHandle?: string  // default: '@sitehandle'
-  type?: 'website' | 'article' | 'product' | 'profile'  // default: 'website'
-  publishedTime?: string  // only used when type='article'
-  modifiedTime?: string   // only used when type='article'
+  twitterCreatorHandle?: string  // fallback: twitterHandle
   canonical?: string      // falls back to url if not provided
+} & (CommonSEOType | ArticleSEOType)
+
+type CommonSEOType = {
+  type?: 'website' | 'product' | 'profile'
+  publishedTime?: never
+  modifiedTime?: never
+}
+
+type ArticleSEOType = {
+  type: 'article'
+  publishedTime: string   // required when type='article'
+  modifiedTime?: string
 }
 ```
 
@@ -165,7 +175,11 @@ function BlogPost() {
       />
       <article>
         <h1>{post.title}</h1>
-        <div dangerouslySetInnerHTML={{ __html: post.content }} />
+        {/* Render post content safely. If content is HTML, sanitize it
+            first with a library like DOMPurify:
+            import DOMPurify from 'dompurify'
+            <div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(post.content) }} /> */}
+        <div>{post.content}</div>
       </article>
     </>
   )
@@ -190,7 +204,7 @@ function BlogPost() {
 ### Vue Dependencies
 
 ```bash
-npm install @unhead/vue
+npm install @unhead/vue@latest  # verify version at https://www.npmjs.com/package/@unhead/vue
 ```
 
 ### Plugin Setup (required once)
@@ -209,10 +223,10 @@ app.mount('#app')
 
 ### Vue Props API
 
-Same interface as React, using Vue `withDefaults`:
+Same discriminated union interface as React, using Vue `withDefaults`:
 
 ```typescript
-interface SEOProps {
+type SEOProps = {
   title?: string          // default: 'Default Site Title'
   description?: string    // default: 'Default site description'
   keywords?: string[]     // default: []
@@ -222,10 +236,20 @@ interface SEOProps {
   imageAlt?: string       // default: 'Site image'
   siteName?: string       // default: 'Site Name'
   twitterHandle?: string  // default: '@sitehandle'
-  type?: 'website' | 'article' | 'product' | 'profile'  // default: 'website'
-  publishedTime?: string
-  modifiedTime?: string
+  twitterCreatorHandle?: string  // fallback: twitterHandle
   canonical?: string      // falls back to url if not provided
+} & (CommonSEOType | ArticleSEOType)
+
+type CommonSEOType = {
+  type?: 'website' | 'product' | 'profile'
+  publishedTime?: never
+  modifiedTime?: never
+}
+
+type ArticleSEOType = {
+  type: 'article'
+  publishedTime: string   // required when type='article'
+  modifiedTime?: string
 }
 ```
 
@@ -282,7 +306,10 @@ onMounted(async () => { post.value = await fetchPost(route.params.slug) })
     />
     <article>
       <h1>{{ post.title }}</h1>
-      <div v-html="post.content"></div>
+      <!-- If content is HTML, sanitize before rendering:
+           import DOMPurify from 'dompurify'
+           <div v-html="DOMPurify.sanitize(post.content)"></div> -->
+      <div>{{ post.content }}</div>
     </article>
   </div>
 </template>

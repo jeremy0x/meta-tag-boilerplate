@@ -1,5 +1,10 @@
 <script setup lang="ts">
 /**
+ * SYNC NOTE: The SEOProps interface in this file must stay in sync with:
+ *   - vite/SEO.tsx (React equivalent)
+ *   - skills/seo-meta-tags/references/tokens.json (canonical field registry)
+ * When adding or removing props, update all three locations.
+ *
  * SEO Component for Vite + Vue 3
  * 
  * This component uses @unhead/vue (or @vueuse/head) for meta tag management.
@@ -18,7 +23,7 @@
 
 import { useHead } from '@unhead/vue'
 
-interface SEOProps {
+type SEOProps = {
   title?: string
   description?: string
   keywords?: string[]
@@ -28,10 +33,20 @@ interface SEOProps {
   imageAlt?: string
   siteName?: string
   twitterHandle?: string
-  type?: 'website' | 'article' | 'product' | 'profile'
-  publishedTime?: string
-  modifiedTime?: string
+  twitterCreatorHandle?: string
   canonical?: string
+} & (CommonSEOType | ArticleSEOType)
+
+type CommonSEOType = {
+  type?: 'website' | 'product' | 'profile'
+  publishedTime?: never
+  modifiedTime?: never
+}
+
+type ArticleSEOType = {
+  type: 'article'
+  publishedTime: string
+  modifiedTime?: string
 }
 
 const props = withDefaults(defineProps<SEOProps>(), {
@@ -44,10 +59,11 @@ const props = withDefaults(defineProps<SEOProps>(), {
   imageAlt: 'Site image',
   siteName: 'Site Name',
   twitterHandle: '@sitehandle',
-  type: 'website',
 })
 
+const pageType = props.type ?? 'website'
 const canonicalUrl = props.canonical || props.url
+const twitterCreator = props.twitterCreatorHandle || props.twitterHandle
 
 useHead({
   title: props.title,
@@ -62,11 +78,13 @@ useHead({
     { name: 'author', content: props.author },
 
     // Open Graph / Facebook
-    { property: 'og:type', content: props.type },
+    { property: 'og:type', content: pageType },
     { property: 'og:url', content: props.url },
     { property: 'og:title', content: props.title },
     { property: 'og:description', content: props.description },
     { property: 'og:image', content: props.image },
+    { property: 'og:image:width', content: '1200' },
+    { property: 'og:image:height', content: '630' },
     { property: 'og:image:alt', content: props.imageAlt },
     { property: 'og:site_name', content: props.siteName },
     { property: 'og:locale', content: 'en_US' },
@@ -89,7 +107,7 @@ useHead({
     { name: 'twitter:image', content: props.image },
     { name: 'twitter:image:alt', content: props.imageAlt },
     { name: 'twitter:site', content: props.twitterHandle },
-    { name: 'twitter:creator', content: props.twitterHandle },
+    { name: 'twitter:creator', content: twitterCreator },
   ],
   link: [
     { rel: 'canonical', href: canonicalUrl },
@@ -152,7 +170,11 @@ onMounted(async () => {
     
     <article>
       <h1>{{ post.title }}</h1>
-      <div v-html="post.content"></div>
+      <!-- Render post content safely. If content is HTML, sanitize it
+           first with a library like DOMPurify:
+           import DOMPurify from 'dompurify'
+           <div v-html="DOMPurify.sanitize(post.content)"></div> -->
+      <div>{{ post.content }}</div>
     </article>
   </div>
 </template>

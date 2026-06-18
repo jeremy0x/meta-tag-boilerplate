@@ -1,3 +1,9 @@
+/**
+ * SYNC NOTE: The SEOProps interface in this file must stay in sync with:
+ *   - vite/SEO.vue (Vue equivalent)
+ *   - skills/seo-meta-tags/references/tokens.json (canonical field registry)
+ * When adding or removing props, update all three locations.
+ */
 import { useEffect } from 'react'
 import { Helmet } from 'react-helmet-async'
 
@@ -21,7 +27,7 @@ import { Helmet } from 'react-helmet-async'
  * )
  */
 
-interface SEOProps {
+type SEOProps = {
   title?: string
   description?: string
   keywords?: string[]
@@ -31,10 +37,20 @@ interface SEOProps {
   imageAlt?: string
   siteName?: string
   twitterHandle?: string
-  type?: 'website' | 'article' | 'product' | 'profile'
-  publishedTime?: string
-  modifiedTime?: string
+  twitterCreatorHandle?: string
   canonical?: string
+} & (CommonSEOType | ArticleSEOType)
+
+type CommonSEOType = {
+  type?: 'website' | 'product' | 'profile'
+  publishedTime?: never
+  modifiedTime?: never
+}
+
+type ArticleSEOType = {
+  type: 'article'
+  publishedTime: string
+  modifiedTime?: string
 }
 
 export function SEO({
@@ -47,10 +63,8 @@ export function SEO({
   imageAlt = 'Site image',
   siteName = 'Site Name',
   twitterHandle = '@sitehandle',
-  type = 'website',
-  publishedTime,
-  modifiedTime,
   canonical,
+  ...rest
 }: SEOProps) {
   // Update document title as fallback
   useEffect(() => {
@@ -58,6 +72,8 @@ export function SEO({
   }, [title])
 
   const canonicalUrl = canonical || url
+  const pageType = rest.type ?? 'website'
+  const twitterCreator = rest.twitterCreatorHandle || twitterHandle
 
   return (
     <Helmet>
@@ -74,20 +90,22 @@ export function SEO({
       <link rel="canonical" href={canonicalUrl} />
 
       {/* Open Graph / Facebook */}
-      <meta property="og:type" content={type} />
+      <meta property="og:type" content={pageType} />
       <meta property="og:url" content={url} />
       <meta property="og:title" content={title} />
       <meta property="og:description" content={description} />
       <meta property="og:image" content={image} />
+      <meta property="og:image:width" content="1200" />
+      <meta property="og:image:height" content="630" />
       <meta property="og:image:alt" content={imageAlt} />
       <meta property="og:site_name" content={siteName} />
       <meta property="og:locale" content="en_US" />
       
-      {type === 'article' && publishedTime && (
-        <meta property="article:published_time" content={publishedTime} />
+      {rest.type === 'article' && rest.publishedTime && (
+        <meta property="article:published_time" content={rest.publishedTime} />
       )}
-      {type === 'article' && modifiedTime && (
-        <meta property="article:modified_time" content={modifiedTime} />
+      {rest.type === 'article' && rest.modifiedTime && (
+        <meta property="article:modified_time" content={rest.modifiedTime} />
       )}
 
       {/* Twitter */}
@@ -98,7 +116,7 @@ export function SEO({
       <meta name="twitter:image" content={image} />
       <meta name="twitter:image:alt" content={imageAlt} />
       <meta name="twitter:site" content={twitterHandle} />
-      <meta name="twitter:creator" content={twitterHandle} />
+      <meta name="twitter:creator" content={twitterCreator} />
     </Helmet>
   )
 }
